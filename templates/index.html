@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal Literature Analyzer</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        h1 {
+            text-align: center;
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle {
+            text-align: center;
+            color: #94a3b8;
+            margin-bottom: 2rem;
+            font-size: 0.95rem;
+        }
+        .main-grid {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 1.5rem;
+        }
+        @media (max-width: 768px) {
+            .main-grid { grid-template-columns: 1fr; }
+        }
+        .panel {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid #334155;
+        }
+        label {
+            display: block;
+            font-size: 0.85rem;
+            color: #94a3b8;
+            margin-bottom: 0.4rem;
+            font-weight: 500;
+        }
+        input[type="password"], input[type="text"], select, textarea {
+            width: 100%;
+            padding: 0.65rem 0.8rem;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            color: #e2e8f0;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            transition: border-color 0.2s;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #60a5fa;
+        }
+        textarea { resize: vertical; }
+        .file-upload {
+            border: 2px dashed #334155;
+            border-radius: 8px;
+            padding: 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 1rem;
+            position: relative;
+        }
+        .file-upload:hover { border-color: #60a5fa; background: #1a2332; }
+        .file-upload input {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+        .file-upload .icon { font-size: 2rem; margin-bottom: 0.5rem; }
+        .file-upload .text { color: #94a3b8; font-size: 0.85rem; }
+        .file-name {
+            color: #60a5fa;
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+            word-break: break-all;
+        }
+        .btn {
+            width: 100%;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            color: white;
+        }
+        .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(59,130,246,0.4); }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .output-panel {
+            min-height: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .output-content {
+            font-size: 0.92rem;
+            line-height: 1.7;
+        }
+        .output-content h2 {
+            color: #60a5fa;
+            font-size: 1.15rem;
+            margin: 1.5rem 0 0.5rem;
+            padding-bottom: 0.3rem;
+            border-bottom: 1px solid #1e3a5f;
+        }
+        .output-content h3 { color: #93c5fd; font-size: 1rem; margin: 1rem 0 0.3rem; }
+        .output-content ul, .output-content ol { margin-left: 1.5rem; margin-bottom: 0.5rem; }
+        .output-content li { margin-bottom: 0.3rem; }
+        .output-content strong { color: #f1f5f9; }
+        .output-content code {
+            background: #0f172a;
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+        }
+        .output-content pre {
+            background: #0f172a;
+            padding: 1rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 0.5rem 0;
+        }
+        .output-content blockquote {
+            border-left: 3px solid #60a5fa;
+            padding-left: 1rem;
+            color: #94a3b8;
+            margin: 0.5rem 0;
+        }
+        .placeholder {
+            color: #475569;
+            text-align: center;
+            padding-top: 8rem;
+            font-size: 1.1rem;
+        }
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #334155;
+            border-top-color: #60a5fa;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 0.5rem;
+            vertical-align: middle;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .info-box {
+            background: #172554;
+            border: 1px solid #1e40af;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+            font-size: 0.8rem;
+            color: #93c5fd;
+        }
+        .info-box a { color: #60a5fa; }
+        .dimensions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            margin-bottom: 1rem;
+        }
+        .dim-tag {
+            background: #1e3a5f;
+            color: #93c5fd;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Universal Literature Analyzer</h1>
+        <p class="subtitle">Cross-disciplinary academic paper analysis powered by Claude AI</p>
+
+        <div class="main-grid">
+            <div class="panel">
+                <div style="margin-bottom:1rem;">
+                    <label for="api_key">Anthropic API Key</label>
+                    <input type="password" id="api_key" placeholder="sk-ant-...">
+                </div>
+
+                <div style="margin-bottom:1rem;">
+                    <label for="model">Model</label>
+                    <select id="model">
+                        <option value="claude-sonnet-4-6">Claude Sonnet (Recommended)</option>
+                        <option value="claude-opus-4-7">Claude Opus</option>
+                        <option value="claude-haiku-4-5-20251001">Claude Haiku (Fast)</option>
+                    </select>
+                </div>
+
+                <label>Upload File (PDF / TXT / MD)</label>
+                <div class="file-upload" id="dropzone">
+                    <input type="file" id="file" accept=".pdf,.txt,.md">
+                    <div class="icon">&#128196;</div>
+                    <div class="text">Click or drag to upload</div>
+                    <div class="file-name" id="file-name"></div>
+                </div>
+
+                <div style="margin-bottom:1rem;">
+                    <label for="text_input">Or Paste Text</label>
+                    <textarea id="text_input" rows="6" placeholder="Paste the literature text here..."></textarea>
+                </div>
+
+                <button class="btn" id="analyze-btn" onclick="startAnalysis()">Analyze</button>
+
+                <div class="info-box">
+                    <strong>How to get an API Key:</strong><br>
+                    1. Go to <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a><br>
+                    2. Create an account and add billing<br>
+                    3. Generate an API key<br><br>
+                    Your key is never stored on our server.
+                </div>
+            </div>
+
+            <div class="panel output-panel" id="output-panel">
+                <div class="dimensions">
+                    <span class="dim-tag">Summary</span>
+                    <span class="dim-tag">Core Findings</span>
+                    <span class="dim-tag">Key Innovation</span>
+                    <span class="dim-tag">Framework</span>
+                    <span class="dim-tag">Context</span>
+                    <span class="dim-tag">Terminology</span>
+                    <span class="dim-tag">Implementation</span>
+                    <span class="dim-tag">Insights</span>
+                    <span class="dim-tag">Questions</span>
+                </div>
+                <div class="output-content" id="output">
+                    <div class="placeholder">Analysis results will appear here...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('file');
+        const fileName = document.getElementById('file-name');
+
+        fileInput.addEventListener('change', () => {
+            fileName.textContent = fileInput.files[0] ? fileInput.files[0].name : '';
+        });
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function renderMarkdown(text) {
+            // Simple markdown rendering
+            return text
+                .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+                .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+                .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+                .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.+?)\*/g, '<em>$1</em>')
+                .replace(/`([^`]+)`/g, '<code>$1</code>')
+                .replace(/^- (.+)$/gm, '<li>$1</li>')
+                .replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>')
+                .replace(/^\d+\. (.+)$/gm, '<li>$1</li>')
+                .replace(/\n\n/g, '</p><p>')
+                .replace(/\n/g, '<br>');
+        }
+
+        async function startAnalysis() {
+            const apiKey = document.getElementById('api_key').value.trim();
+            if (!apiKey) {
+                alert('Please enter your Anthropic API key');
+                return;
+            }
+
+            const file = fileInput.files[0];
+            const textInput = document.getElementById('text_input').value.trim();
+            if (!file && !textInput) {
+                alert('Please upload a file or paste text');
+                return;
+            }
+
+            const model = document.getElementById('model').value;
+            const btn = document.getElementById('analyze-btn');
+            const output = document.getElementById('output');
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span>Analyzing...';
+            output.innerHTML = '';
+
+            const formData = new FormData();
+            formData.append('api_key', apiKey);
+            formData.append('model', model);
+            formData.append('text_input', textInput);
+            if (file) formData.append('file', file);
+
+            try {
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    body: formData,
+                });
+
+                if (!response.ok) {
+                    const err = await response.text();
+                    output.innerHTML = `<p style="color:#f87171;">Error: ${escapeHtml(err)}</p>`;
+                    return;
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let fullText = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value, { stream: true });
+                    const lines = chunk.split('\n');
+
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const data = line.slice(6);
+                            if (data === '[DONE]') continue;
+
+                            try {
+                                const parsed = JSON.parse(data);
+                                if (parsed.error) {
+                                    fullText += `\n\n**Error:** ${parsed.error}`;
+                                } else if (parsed.text) {
+                                    fullText += parsed.text;
+                                }
+                                output.innerHTML = renderMarkdown(fullText);
+                                // Auto-scroll
+                                const panel = document.getElementById('output-panel');
+                                panel.scrollTop = panel.scrollHeight;
+                            } catch (e) {}
+                        }
+                    }
+                }
+            } catch (err) {
+                output.innerHTML = `<p style="color:#f87171;">Network error: ${escapeHtml(err.message)}</p>`;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = 'Analyze';
+            }
+        }
+
+        // Allow Ctrl+Enter to submit
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                startAnalysis();
+            }
+        });
+    </script>
+</body>
+</html>
