@@ -5,7 +5,7 @@ from pathlib import Path
 
 from flask import Flask, Response, request
 
-from analyzer import analyze
+from analyzer import analyze, PROVIDERS
 
 app = Flask(__name__)
 
@@ -23,6 +23,7 @@ def analyze_route():
     if not api_key:
         return Response("Error: API key required", status=400)
 
+    provider = request.form.get("provider", "anthropic")
     model = request.form.get("model", "claude-sonnet-4-6")
     text_input = request.form.get("text_input", "").strip() or None
 
@@ -42,6 +43,7 @@ def analyze_route():
                 file_path=file_path,
                 text_input=text_input,
                 model=model,
+                provider=provider,
             ):
                 yield f"data: {json.dumps({'text': chunk})}\n\n"
         except Exception as e:

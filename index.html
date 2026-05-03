@@ -195,17 +195,26 @@
             border-radius: 20px;
             font-size: 0.75rem;
         }
+        .hint { font-size: 0.78rem; color: #64748b; margin-top: -0.6rem; margin-bottom: 1rem; }
     </style>
 </head>
 <body>
     <div class="container">
         <h1>Universal Literature Analyzer</h1>
-        <p class="subtitle">Cross-disciplinary academic paper analysis powered by Claude AI</p>
+        <p class="subtitle">Cross-disciplinary academic paper analysis powered by AI</p>
 
         <div class="main-grid">
             <div class="panel">
                 <div style="margin-bottom:1rem;">
-                    <label for="api_key">Anthropic API Key</label>
+                    <label for="provider">API Provider</label>
+                    <select id="provider" onchange="onProviderChange()">
+                        <option value="anthropic">Anthropic (Claude)</option>
+                        <option value="deepseek">DeepSeek</option>
+                    </select>
+                </div>
+
+                <div style="margin-bottom:1rem;">
+                    <label for="api_key" id="api_key_label">API Key</label>
                     <input type="password" id="api_key" placeholder="sk-ant-...">
                 </div>
 
@@ -225,6 +234,7 @@
                     <div class="text">Click or drag to upload</div>
                     <div class="file-name" id="file-name"></div>
                 </div>
+                <div class="hint" id="pdf-hint"></div>
 
                 <div style="margin-bottom:1rem;">
                     <label for="text_input">Or Paste Text</label>
@@ -233,7 +243,7 @@
 
                 <button class="btn" id="analyze-btn" onclick="startAnalysis()">Analyze</button>
 
-                <div class="info-box">
+                <div class="info-box" id="info-box">
                     <strong>How to get an API Key:</strong><br>
                     1. Go to <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a><br>
                     2. Create an account and add billing<br>
@@ -262,6 +272,70 @@
     </div>
 
     <script>
+        const PROVIDERS = {
+            anthropic: {
+                label: 'Anthropic (Claude)',
+                keyPlaceholder: 'sk-ant-...',
+                keyLabel: 'Anthropic API Key',
+                supportsPdf: true,
+                pdfHint: '',
+                infoHtml: `<strong>How to get an API Key:</strong><br>
+                    1. Go to <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a><br>
+                    2. Create an account and add billing<br>
+                    3. Generate an API key<br><br>
+                    Your key is never stored on our server.`,
+                models: [
+                    { value: 'claude-sonnet-4-6', label: 'Claude Sonnet (Recommended)' },
+                    { value: 'claude-opus-4-7', label: 'Claude Opus' },
+                    { value: 'claude-haiku-4-5-20251001', label: 'Claude Haiku (Fast)' },
+                ],
+            },
+            deepseek: {
+                label: 'DeepSeek',
+                keyPlaceholder: 'sk-...',
+                keyLabel: 'DeepSeek API Key',
+                supportsPdf: false,
+                pdfHint: 'Note: DeepSeek does not support PDF upload. Please paste text instead.',
+                infoHtml: `<strong>How to get a DeepSeek API Key:</strong><br>
+                    1. Go to <a href="https://platform.deepseek.com" target="_blank">platform.deepseek.com</a><br>
+                    2. Create an account and top up<br>
+                    3. Generate an API key<br><br>
+                    Your key is never stored on our server.`,
+                models: [
+                    { value: 'deepseek-chat', label: 'DeepSeek V3' },
+                    { value: 'deepseek-reasoner', label: 'DeepSeek R1 (Reasoning)' },
+                ],
+            },
+        };
+
+        function onProviderChange() {
+            const p = document.getElementById('provider').value;
+            const cfg = PROVIDERS[p];
+
+            document.getElementById('api_key_label').textContent = cfg.keyLabel;
+            document.getElementById('api_key').placeholder = cfg.keyPlaceholder;
+            document.getElementById('pdf-hint').textContent = cfg.pdfHint;
+            document.getElementById('info-box').innerHTML = cfg.infoHtml;
+
+            const modelSel = document.getElementById('model');
+            modelSel.innerHTML = '';
+            cfg.models.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m.value;
+                opt.textContent = m.label;
+                modelSel.appendChild(opt);
+            });
+
+            const fileInput = document.getElementById('file');
+            if (cfg.supportsPdf) {
+                fileInput.accept = '.pdf,.txt,.md';
+            } else {
+                fileInput.accept = '.txt,.md';
+                fileInput.value = '';
+                document.getElementById('file-name').textContent = '';
+            }
+        }
+
         const fileInput = document.getElementById('file');
         const fileName = document.getElementById('file-name');
 
@@ -276,7 +350,6 @@
         }
 
         function renderMarkdown(text) {
-            // Simple markdown rendering
             return text
                 .replace(/^### (.+)$/gm, '<h3>$1</h3>')
                 .replace(/^## (.+)$/gm, '<h2>$1</h2>')
@@ -292,9 +365,10 @@
         }
 
         async function startAnalysis() {
+            const provider = document.getElementById('provider').value;
             const apiKey = document.getElementById('api_key').value.trim();
             if (!apiKey) {
-                alert('Please enter your Anthropic API key');
+                alert('Please enter your API key');
                 return;
             }
 
@@ -314,6 +388,7 @@
             output.innerHTML = '';
 
             const formData = new FormData();
+            formData.append('provider', provider);
             formData.append('api_key', apiKey);
             formData.append('model', model);
             formData.append('text_input', textInput);
@@ -355,7 +430,6 @@
                                     fullText += parsed.text;
                                 }
                                 output.innerHTML = renderMarkdown(fullText);
-                                // Auto-scroll
                                 const panel = document.getElementById('output-panel');
                                 panel.scrollTop = panel.scrollHeight;
                             } catch (e) {}
@@ -370,7 +444,6 @@
             }
         }
 
-        // Allow Ctrl+Enter to submit
         document.addEventListener('keydown', (e) => {
             if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
                 startAnalysis();
