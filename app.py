@@ -1,17 +1,20 @@
 import json
 import os
 import tempfile
+from pathlib import Path
 
-from flask import Flask, Response, render_template, request
+from flask import Flask, Response, request
 
 from analyzer import analyze
 
 app = Flask(__name__)
 
+INDEX_HTML = (Path(__file__).parent / "index.html").read_text(encoding="utf-8")
+
 
 @app.route("/")
 def index():
-    return render_template("index.html")
+    return INDEX_HTML
 
 
 @app.route("/analyze", methods=["POST"])
